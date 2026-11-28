@@ -110,15 +110,23 @@
   border-bottom: 2px solid var(--foreground);
 }
 
-/* spelling slots */
+/* spelling slots, with the delete key anchored to their right */
+.slots-row {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 12px;
+  margin-top: 32px;
+}
 .slots {
   display: flex;
+  flex: 1 1 auto;
   flex-wrap: wrap;
   justify-content: center;
   align-items: flex-end;
   gap: 12px 16px;
-  margin-top: 32px;
   min-height: 48px;
+  min-width: 0;
 }
 .slot {
   flex: none;
