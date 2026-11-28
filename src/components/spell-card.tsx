@@ -100,6 +100,10 @@ export function SpellCard({ study, ref }: { study: Study; ref?: React.Ref<SpellH
 
   const n = s.ans.length;
   const geo = geometry(n, Math.min(avail, 360));
+  /* the delete button sits beside the slots and is always present (just invisible when
+     there's nothing to delete yet), so its space is reserved up front and sizing never jumps */
+  const DELETE_RESERVE = 60;
+  const slotsAvail = Math.max(60, avail - DELETE_RESERVE);
   const geoRef = React.useRef(geo);
   geoRef.current = geo;
 
@@ -299,7 +303,7 @@ export function SpellCard({ study, ref }: { study: Study; ref?: React.Ref<SpellH
   /* slots: each word of a phrase stays on one line; a phrase that doesn't fit wraps between words */
   const parts = word.split(" ");
   const oneLine = n + (parts.length - 1) * 3;
-  const fit = (m: number) => (avail - (m - 1) * 4) / m;
+  const fit = (m: number) => (slotsAvail - (m - 1) * 4) / m;
   let sw = fit(oneLine);
   if (sw < 20 && parts.length > 1) sw = fit(Math.max(...parts.map((p) => lettersOf(p).length)));
   sw = sw >= 16 ? Math.min(32, Math.floor(sw / 4) * 4) : Math.max(10, Math.floor(sw));
@@ -327,34 +331,47 @@ export function SpellCard({ study, ref }: { study: Study; ref?: React.Ref<SpellH
         <div className="mt-4 text-muted-foreground text-sm">
           {show.title} · {source}
         </div>
-        <div
-          aria-live="polite"
-          className={cn("slots", s.phase === "done" && "ok")}
-          ref={slotsRef}
-          style={{ "--sf": `${sf}px`, "--sw": `${sw}px` } as React.CSSProperties}
-        >
-          {parts.map((p, pi) => (
-            <span className="flex gap-1 whitespace-nowrap" key={`${p}-${pi}`}>
-              {lettersOf(p).map(() => {
-                const idx = k++;
-                return (
-                  <span
-                    className={cn(
-                      "slot",
-                      idx < shown.length && "filled",
-                      s.phase === "typing" && idx === shown.length && "next",
-                      s.phase === "wrong" && idx >= s.bad && "bad",
-                      s.hinted.includes(idx) && "hinted",
-                      failed && idx >= s.prefix && "given",
-                    )}
-                    key={idx}
-                  >
-                    {shown[idx] || ""}
-                  </span>
-                );
-              })}
-            </span>
-          ))}
+        <div className="slots-row">
+          <div
+            aria-live="polite"
+            className={cn("slots", s.phase === "done" && "ok")}
+            ref={slotsRef}
+            style={{ "--sf": `${sf}px`, "--sw": `${sw}px` } as React.CSSProperties}
+          >
+            {parts.map((p, pi) => (
+              <span className="flex gap-1 whitespace-nowrap" key={`${p}-${pi}`}>
+                {lettersOf(p).map(() => {
+                  const idx = k++;
+                  return (
+                    <span
+                      className={cn(
+                        "slot",
+                        idx < shown.length && "filled",
+                        s.phase === "typing" && idx === shown.length && "next",
+                        s.phase === "wrong" && idx >= s.bad && "bad",
+                        s.hinted.includes(idx) && "hinted",
+                        failed && idx >= s.prefix && "given",
+                      )}
+                      key={idx}
+                    >
+                      {shown[idx] || ""}
+                    </span>
+                  );
+                })}
+              </span>
+            ))}
+          </div>
+          <Button
+            aria-label="删除"
+            className={cn("shrink-0", !canDelete && "invisible")}
+            disabled={!canDelete}
+            onClick={removeLast}
+            size="icon"
+            tabIndex={canDelete ? undefined : -1}
+            variant="outline"
+          >
+            <Icon name="Backspace" />
+          </Button>
         </div>
       </article>
       <div
@@ -385,39 +402,25 @@ export function SpellCard({ study, ref }: { study: Study; ref?: React.Ref<SpellH
           );
         })}
       </div>
-      <div className="mt-10 flex gap-3">
+      <div className="mt-10">
         {failed ? (
           <Button className="w-full gap-3" key="next" onClick={() => finish(false)} size="xl">
             继续<Kbd className="bg-white/16 text-white/80 pointer-coarse:hidden">Enter</Kbd>
           </Button>
         ) : (
-          <>
-            <Button
-              aria-label="删除"
-              className={cn("w-14 shrink-0 px-0", !canDelete && "invisible")}
-              disabled={!canDelete}
-              key="back"
-              onClick={removeLast}
-              size="xl"
-              tabIndex={canDelete ? undefined : -1}
-              variant="outline"
-            >
-              <Icon name="Backspace" />
-            </Button>
-            <Button
-              className={cn("flex-1 gap-3", s.phase === "done" && "invisible")}
-              key="hint"
-              onClick={(e) => {
-                if (e.detail > 0) e.currentTarget.blur();
-                hint();
-              }}
-              size="xl"
-              tabIndex={s.phase === "done" ? -1 : undefined}
-              variant="outline"
-            >
-              提示<Kbd className="pointer-coarse:hidden">/</Kbd>
-            </Button>
-          </>
+          <Button
+            className={cn("w-full gap-3", s.phase === "done" && "invisible")}
+            key="hint"
+            onClick={(e) => {
+              if (e.detail > 0) e.currentTarget.blur();
+              hint();
+            }}
+            size="xl"
+            tabIndex={s.phase === "done" ? -1 : undefined}
+            variant="outline"
+          >
+            提示<Kbd className="pointer-coarse:hidden">/</Kbd>
+          </Button>
         )}
       </div>
     </>
